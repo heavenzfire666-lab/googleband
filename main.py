@@ -17,6 +17,7 @@ from kivy.uix.filechooser import FileChooserListView
 from kivy.uix.textinput import TextInput
 from kivy.graphics import Color, RoundedRectangle, Line, Ellipse
 from kivy.core.window import Window
+from kivy.core.audio import SoundLoader
 from kivy.clock import Clock
 from kivy.utils import platform
 import os
@@ -31,6 +32,7 @@ from instrument_library import InstrumentLibrary
 from effects import EffectsProcessor
 from song_manager import SongManager
 from drum_kits import DrumKits
+import synth
 
 Window.size = (540, 960)
 
@@ -135,6 +137,14 @@ class GhoztBandApp(App):
         self.current_bpm = 120
         self.master_volume = 100
         self.current_song = None
+
+        # Audible synth: sequencer steps play drum sounds, and a default
+        # rock pattern is loaded so PLAY makes sound right away.
+        self.sequencer.on_step = self._on_sequencer_step
+        self.sequencer.generate_common_pattern('rock')
+
+        self._synth_cache_dir = None
+        self._active_sounds = []
         
         self.waveform = None
         self.vu_meter = None
@@ -306,7 +316,56 @@ class GhoztBandApp(App):
     def _update_rect(self, instance, value):
         self.rect.pos = instance.pos
         self.rect.size = instance.size
-    
+
+    # --- Audible synth playback -------------------------------------------
+    def _synth_dir(self):
+        """Writable dir for cached note/drum WAVs."""
+        if self._synth_cache_dir is None:
+            try:
+                base = self.user_data_dir
+            except Exception:
+                base = None
+            if not base:
+                import tempfile
+                base = tempfile.gettempdir()
+            self._synth_cache_dir = os.path.join(base, 'synth_cache')
+            os.makedirs(self._synth_cache_dir, exist_ok=True)
+        return self._synth_cache_dir
+
+    def _play_wav(self, path, volume=1.0):
+        """Play a WAV through the speaker (Bluetooth picks it up
+        automatically once real audio exists). Returns the Sound or None."""
+        try:
+            sound = SoundLoader.load(path)
+            if sound is None:
+                return None
+            sound.volume = max(0.0, min(1.0, volume))
+            sound.play()
+            self._active_sounds.append(sound)
+            # Keep references so sounds are not garbage-collected mid-play;
+            # prune finished ones, cap the list.
+            self._active_sounds = [s for s in self._active_sounds
+                                   if s.state == 'play'][-16:]
+            return sound
+        except Exception:
+            return None
+
+    def _play_drum(self, track):
+        """Play one drum hit (called on the main thread)."""
+        try:
+            wav_path, _samples = synth.get_drum_wav(self._synth_dir(), track)
+            self._play_wav(wav_path, volume=self.master_volume / 127.0)
+        except Exception:
+            pass
+
+    def _on_sequencer_step(self, step, active):
+        """Sequencer callback (runs in the sequencer thread): schedule
+        drum sounds for the active tracks on the main thread."""
+        if not active:
+            return
+        for track in active:
+            Clock.schedule_once(lambda dt, t=track: self._play_drum(t))
+
     def on_instrument_change(self, spinner, text):
         # Spinner values look like "0: Acoustic Grand Piano" - the
         # program number is the part before the colon.
@@ -315,39 +374,75 @@ class GhoztBandApp(App):
         except (ValueError, IndexError):
             self.current_instrument = 0
         self.status_label.text = f'Instrument: {text}'
-    
+        # Preview the new instrument so the change is audible.
+        try:
+            wav_path, _samples = synth.get_note_wav(
+                self._synth_dir(), self.current_instrument, 60)
+            self._play_wav(wav_path, volume=self.master_volume / 127.0)
+        except Exception:
+            pass
+
     def on_bpm_change(self, slider, value):
         self.current_bpm = int(value)
         self.sequencer.set_bpm(self.current_bpm)
-    
+
     def on_volume_change(self, slider, value):
         self.master_volume = int(value)
-    
-    def play_note(self, note):
-        """Play a MIDI note"""
-        def play_in_thread():
+        volume = max(0.0, min(1.0, self.master_volume / 127.0))
+        for sound in self._active_sounds:
             try:
-                mid = mido.MidiFile()
-                track = mido.MidiTrack()
-                mid.tracks.append(track)
-                
-                note_map = {
-                    'C4': 60, 'D4': 62, 'E4': 64, 'F4': 65,
-                    'G4': 67, 'A4': 69, 'B4': 71, 'C5': 72,
-                }
-                
-                track.append(mido.Message('program_change', program=self.current_instrument, time=0))
-                track.append(mido.Message('note_on', note=note_map.get(note, 60), velocity=self.master_volume, time=0))
-                track.append(mido.Message('note_off', note=note_map.get(note, 60), velocity=self.master_volume, time=480))
-                
-                mid.save('temp.mid')
-                self.status_label.text = f'Playing {note}'
-            except Exception as e:
-                self.status_label.text = f'Error: {str(e)}'
-        
-        thread = threading.Thread(target=play_in_thread)
-        thread.daemon = True
-        thread.start()
+                sound.volume = volume
+            except Exception:
+                pass
+
+    def play_note(self, note):
+        """Play a keyboard note out loud (synth) and keep the MIDI file
+        for recording/export."""
+        note_map = {
+            'C4': 60, 'D4': 62, 'E4': 64, 'F4': 65,
+            'G4': 67, 'A4': 69, 'B4': 71, 'C5': 72,
+        }
+        midi_note = note_map.get(note, 60)
+
+        # Audible sound first: render (or reuse the cached WAV) and play.
+        try:
+            wav_path, samples = synth.get_note_wav(
+                self._synth_dir(), self.current_instrument, midi_note)
+            self._play_wav(wav_path, volume=self.master_volume / 127.0)
+            try:
+                self.waveform.set_audio_data(samples)
+            except Exception:
+                pass
+            try:
+                self.vu_meter.set_level(self.master_volume,
+                                        self.master_volume)
+            except Exception:
+                pass
+        except Exception as e:
+            self.status_label.text = f'Audio error: {str(e)}'
+            return
+
+        # Keep the MIDI file for recording/export, as before.
+        try:
+            mid = mido.MidiFile()
+            track = mido.MidiTrack()
+            mid.tracks.append(track)
+            track.append(mido.Message('program_change',
+                                      program=self.current_instrument, time=0))
+            track.append(mido.Message('note_on', note=midi_note,
+                                      velocity=self.master_volume, time=0))
+            track.append(mido.Message('note_off', note=midi_note,
+                                      velocity=self.master_volume, time=480))
+            mid.save('temp.mid')
+        except Exception:
+            pass
+        # Record the note if recording is on.
+        try:
+            self.midi_recorder.record_note(midi_note,
+                                           velocity=self.master_volume)
+        except Exception:
+            pass
+        self.status_label.text = f'Playing {note}'
     
     def toggle_recording(self, instance):
         self.is_recording = True
