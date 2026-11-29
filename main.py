@@ -372,10 +372,12 @@ class GhoztBandApp(App):
     
     def play_sequencer(self, instance):
         self.is_playing = True
+        self.sequencer.play()
         self.status_label.text = '▶ PLAYING SEQUENCER'
     
     def stop_sequencer(self, instance):
         self.is_playing = False
+        self.sequencer.stop()
         self.status_label.text = '⏹ Sequencer stopped'
     
     def clear_sequencer(self, instance):
