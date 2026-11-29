@@ -7,12 +7,10 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-            - uses: actions/checkout@v4
       - name: Decode splash and icon images
         run: |
           base64 -d presplash.png.b64 > presplash.png
           base64 -d icon.png.b64 > icon.png
-      - name: Build with Buildozer
       - name: Build with Buildozer
         uses: ArtemSBulgakov/buildozer-action@v1
         id: buildozer
@@ -23,4 +21,3 @@ jobs:
         with:
           name: package
           path: ${{ steps.buildozer.outputs.filename }}
-          
