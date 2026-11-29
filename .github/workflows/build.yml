@@ -1,23 +1,38 @@
 name: Build Kivy APK
+
 on:
   push:
     branches: [ main ]
+
 jobs:
   build:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+
       - name: Decode splash and icon images
         run: |
           base64 -d presplash.png.b64 > presplash.png
           base64 -d icon.png.b64 > icon.png
-      - name: Build with Buildozer
-        uses: ArtemSBulgakov/buildozer-action@v1
-        id: buildozer
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
         with:
-          buildozer_version: stable
-      - name: Upload artifacts
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Buildozer
+        run: |
+          pip3 install --user --upgrade pip
+          pip3 install --user cython==0.29.36
+          pip3 install --user buildozer
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      - name: Build with Buildozer
+        run: buildozer android debug
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: package
-          path: ${{ steps.buildozer.outputs.filename }}
+          path: bin/*.apk
