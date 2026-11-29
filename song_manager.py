@@ -1,4 +1,4 @@
-"""GoogleBand File Manager - Handle saving, loading, and exporting songs"""
+"""Ghozt Band File Manager - Handle saving, loading, and exporting songs"""
 import json
 import os
 from datetime import datetime

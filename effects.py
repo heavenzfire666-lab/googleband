@@ -1,4 +1,4 @@
-"""GoogleBand Effects Engine - Professional audio effects processing"""
+"""Ghozt Band Effects Engine - Professional audio effects processing"""
 import numpy as np
 
 

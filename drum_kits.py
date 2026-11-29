@@ -1,4 +1,4 @@
-"""GoogleBand Drum Kits - Extended drum sounds and kits"""
+"""Ghozt Band Drum Kits - Extended drum sounds and kits"""
 
 class DrumKits:
     DRUM_SOUNDS = {

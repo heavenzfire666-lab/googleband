@@ -67,7 +67,7 @@ HTML_PAGE = '''
 <html>
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GoogleBand Mega Studio</title>
+    <title>Ghozt Band Mega Studio</title>
     <style>
         body { background: #121212; color: #fff; text-align: center; font-family: sans-serif; margin: 0; padding: 10px; }
         h1 { color: #00ffcc; font-size: 18px; margin: 5px 0; }
@@ -84,7 +84,7 @@ HTML_PAGE = '''
     </style>
 </head>
 <body>
-    <h1>GoogleBand Mega Studio</h1>
+    <h1>Ghozt Band Mega Studio</h1>
     <p style="font-size: 11px; color: #888; margin: 0 0 10px 0;">All 128 General MIDI Instruments Unlocked</p>
 
     <div class="panel">

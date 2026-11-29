@@ -1,4 +1,4 @@
-"""GoogleBand Sequencer - 16-step drum and melody pattern engine.
+"""Ghozt Band Sequencer - 16-step drum and melody pattern engine.
 
 Pure Python (no Kivy / no audio backend dependency) so it runs on
 desktop and inside the Android APK. Playback scheduling is done with

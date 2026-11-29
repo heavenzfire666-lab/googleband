@@ -1,4 +1,4 @@
-"""GoogleBand Audio Recorder - Microphone + MIDI recording.
+"""Ghozt Band Audio Recorder - Microphone + MIDI recording.
 
 PyAudio is optional: on Android it is not available, so the recorder
 gracefully degrades (start/stop still work, saving writes a valid WAV

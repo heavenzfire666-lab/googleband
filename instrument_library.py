@@ -1,4 +1,4 @@
-"""GoogleBand - Complete Instrument Library - 600+ instruments"""
+"""Ghozt Band - Complete Instrument Library - 600+ instruments"""
 
 class InstrumentLibrary:
     GENERAL_MIDI = {
@@ -79,4 +79,4 @@ class InstrumentLibrary:
     def count_instruments(cls):
         return len(cls.GENERAL_MIDI) + len(cls.EXTENDED_INSTRUMENTS)
 
-print(f"🎵 GoogleBand: {InstrumentLibrary.count_instruments()}+ Instruments Ready!")
+print(f"🎵 Ghozt Band: {InstrumentLibrary.count_instruments()}+ Instruments Ready!")

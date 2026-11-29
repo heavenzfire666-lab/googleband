@@ -1,4 +1,4 @@
-"""GoogleBand - Complete Music Creation App
+"""Ghozt Band - Complete Music Creation App
 Main Application with All Features
 Features: Recording, Sequencer, Mixer, Waveform Display, VU Meter, Effects
 """
@@ -116,10 +116,10 @@ class VUMeter(BoxLayout):
         self.levels = [left, right]
         self.update_meter()
 
-class GoogleBandApp(App):
+class GhoztBandApp(App):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self.title = "GoogleBand - Cyberpunk Music Studio"
+        self.title = "Ghozt Band - Cyberpunk Music Studio"
         
         self.recorder = AudioRecorder()
         self.midi_recorder = MIDIRecorder()
@@ -153,7 +153,7 @@ class GoogleBandApp(App):
         # HEADER
         header = BoxLayout(orientation='vertical', size_hint_y=0.1, spacing=3)
         title = Label(
-            text='[b]GOOGLEBAND[/b]\n[size=12]CYBERPUNK MUSIC STUDIO[/size]\n[size=10]600+ INSTRUMENTS[/size]',
+            text='[b]GHOZT BAND[/b]\n[size=12]CYBERPUNK MUSIC STUDIO[/size]\n[size=10]600+ INSTRUMENTS[/size]',
             markup=True,
             color=COLORS['neon_cyan']
         )
@@ -280,7 +280,7 @@ class GoogleBandApp(App):
         
         # STATUS
         self.status_label = Label(
-            text='🚀 GoogleBand Ready! 600+ Instruments Loaded',
+            text='🚀 Ghozt Band Ready! 600+ Instruments Loaded',
             size_hint_y=0.08,
             color=COLORS['text_secondary']
         )
@@ -382,4 +382,4 @@ class GoogleBandApp(App):
         self.status_label.text = f'📤 Exported: {self.current_song}'
 
 if __name__ == '__main__':
-    GoogleBandApp().run()
+    GhoztBandApp().run()

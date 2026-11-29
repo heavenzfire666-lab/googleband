@@ -6,13 +6,13 @@
 [app]
 
 # (str) Title of your application
-title = GoogleBand
+title = Ghozt Band
 
 # (str) Package name
-package.name = googleband
+package.name = ghoztband
 
 # (str) Package domain (needed for android/ios packaging)
-package.domain = org.googleband
+package.domain = org.ghoztband
 
 # (str) Source code where the main.py live
 source.dir = .

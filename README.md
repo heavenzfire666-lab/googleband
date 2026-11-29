@@ -1,4 +1,4 @@
-# ⚠️ GOOGLEBAND - CYBERPUNK MUSIC CREATION APP
+# ⚠️ GHOZT BAND - CYBERPUNK MUSIC CREATION APP
 
 ## ⚡ CRITICAL WARNING ⚡
 
@@ -79,7 +79,7 @@ python main.py
 ## 📱 UI Components
 
 ### Main Screen
-- **Title** - "GOOGLEBAND CYBERPUNK MUSIC STUDIO"
+- **Title** - "GHOZT BAND CYBERPUNK MUSIC STUDIO"
 - **Instrument Selector** - Choose from 128 MIDI instruments
 - **Keyboard Section** - 15-note virtual keyboard
 - **Sequencer** - 16-step pattern editor
@@ -148,7 +148,7 @@ python main.py
 ## 📝 File Structure
 
 ```
-googleband/
+ghoztband/
 ├── main.py                 # Main Kivy application
 ├── audio_recorder.py       # Recording & effects module
 ├── sequencer.py            # 16-step sequencer engine
@@ -228,7 +228,7 @@ sequencer.generate_common_pattern('rock')
 
 ## 🎵 Keep Creating!
 
-Make amazing music with **GoogleBand** - completely FREE! 🚀
+Make amazing music with **Ghozt Band** - completely FREE! 🚀
 
 **Remember: Keep it free or face the demons.** 💀✨
 

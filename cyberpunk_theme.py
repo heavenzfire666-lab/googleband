@@ -1,4 +1,4 @@
-"""GoogleBand Cyberpunk Theme - Neon color palette.
+"""Ghozt Band Cyberpunk Theme - Neon color palette.
 
 Provides CYBERPUNK_THEME_RGB: RGB 0-1 float tuples for use with
 Kivy graphics (Color(*COLORS[...])) and widget colors.
