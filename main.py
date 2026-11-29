@@ -325,6 +325,20 @@ class GhoztBandApp(App):
         support_row.add_widget(support_note)
         root.add_widget(support_row)
         
+        # TIP JAR — voluntary tips only; never gates any feature.
+        tip_row = BoxLayout(size_hint_y=0.07, spacing=3)
+        tip_btn = NeonButton(text='🫙 TIP JAR', neon_color=COLORS['neon_green'], size_hint_x=0.4)
+        tip_btn.bind(on_press=self.open_tip_jar)
+        tip_row.add_widget(tip_btn)
+        tip_note = Label(
+            text='Tips keep Ghozt Band free',
+            size_hint_x=0.6,
+            color=COLORS['text_secondary'],
+            font_size=11
+        )
+        tip_row.add_widget(tip_note)
+        root.add_widget(tip_row)
+        
         # STATUS - real instrument count, same dynamic number as the header.
         self.status_label = Label(
             text=f'🚀 Ghozt Band Ready! {inst_count} Instruments Loaded',
@@ -548,6 +562,24 @@ class GhoztBandApp(App):
             self.status_label.text = '✉️ Email opened — support replies within 48 hours'
         except Exception:
             self.status_label.text = '✉️ Email us: heavenzfire666@gmail.com (48h reply)'
+
+    def open_tip_jar(self, instance):
+        """Open the Cash App tip jar in the browser (voluntary tips only)"""
+        try:
+            if platform == 'android':
+                from jnius import autoclass
+                Intent = autoclass('android.content.Intent')
+                Uri = autoclass('android.net.Uri')
+                PythonActivity = autoclass('org.kivy.android.PythonActivity')
+                intent = Intent(Intent.ACTION_VIEW)
+                intent.setData(Uri.parse('https://cash.app/$ghoztyfirez'))
+                PythonActivity.mActivity.startActivity(intent)
+            else:
+                import webbrowser
+                webbrowser.open('https://cash.app/$ghoztyfirez')
+            self.status_label.text = '🫙 Tip jar opened — thanks for keeping Ghozt Band free!'
+        except Exception:
+            self.status_label.text = '🫙 Tip us: cash.app/$ghoztyfirez'
 
 if __name__ == '__main__':
     GhoztBandApp().run()
