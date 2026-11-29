@@ -1,4 +1,4 @@
-"""Ghozt Band - Complete Instrument Library - 600+ instruments"""
+"""Ghozt Band - Complete Instrument Library"""
 
 class InstrumentLibrary:
     GENERAL_MIDI = {
@@ -37,6 +37,7 @@ class InstrumentLibrary:
     }
     
     EXTENDED_INSTRUMENTS = {
+        'star_god': 'Star God',
         'violin_tremolo': 'Violin Tremolo', 'violin_pizzicato': 'Violin Pizzicato',
         'viola_tremolo': 'Viola Tremolo', 'cello_tremolo': 'Cello Tremolo',
         'flute_alto': 'Alto Flute', 'flute_bass': 'Bass Flute',
@@ -64,6 +65,23 @@ class InstrumentLibrary:
         for key, name in cls.EXTENDED_INSTRUMENTS.items():
             all_inst[key] = name
         return all_inst
+
+    @classmethod
+    def program_for_display(cls, text):
+        """Resolve a spinner display string to a synth program number.
+
+        "N: Name" (General MIDI) -> N. A bare extended-instrument name
+        (e.g. "Star God") -> 128 + its position in EXTENDED_INSTRUMENTS.
+        Unknown text -> 0 (Acoustic Grand Piano).
+        """
+        try:
+            return int(text.split(':')[0])
+        except (ValueError, IndexError):
+            pass
+        for i, name in enumerate(cls.EXTENDED_INSTRUMENTS.values()):
+            if name == text:
+                return 128 + i
+        return 0
     
     @classmethod
     def search(cls, query):

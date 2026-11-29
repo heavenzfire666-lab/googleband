@@ -161,10 +161,12 @@ class GhoztBandApp(App):
             self.rect = RoundedRectangle(size=root.size, pos=root.pos)
         root.bind(size=self._update_rect, pos=self._update_rect)
         
-        # HEADER
+        # HEADER - instrument count is the real library size, computed
+        # dynamically so the claim can never drift from the truth.
+        inst_count = self.instruments.count_instruments()
         header = BoxLayout(orientation='vertical', size_hint_y=0.1, spacing=3)
         title = Label(
-            text='[b]GHOZT BAND[/b]\n[size=12]CYBERPUNK MUSIC STUDIO[/size]\n[size=10]600+ INSTRUMENTS[/size]',
+            text=f'[b]GHOZT BAND[/b]\n[size=12]CYBERPUNK MUSIC STUDIO[/size]\n[size=10]{inst_count} INSTRUMENTS[/size]',
             markup=True,
             color=COLORS['neon_cyan']
         )
@@ -184,7 +186,7 @@ class GhoztBandApp(App):
         inst_label = Label(text='🎛️ INST', size_hint_x=0.2, color=COLORS['neon_magenta'], bold=True)
         
         all_instruments = self.instruments.get_all_instruments()
-        inst_names = list(all_instruments.values())[:50]  # Show first 50
+        inst_names = list(all_instruments.values())  # all GM + extended
         self.instrument_spinner = Spinner(
             text=inst_names[0],
             values=inst_names,
@@ -323,9 +325,9 @@ class GhoztBandApp(App):
         support_row.add_widget(support_note)
         root.add_widget(support_row)
         
-        # STATUS
+        # STATUS - real instrument count, same dynamic number as the header.
         self.status_label = Label(
-            text='🚀 Ghozt Band Ready! 600+ Instruments Loaded',
+            text=f'🚀 Ghozt Band Ready! {inst_count} Instruments Loaded',
             size_hint_y=0.08,
             color=COLORS['text_secondary']
         )
@@ -405,12 +407,9 @@ class GhoztBandApp(App):
             Clock.schedule_once(lambda dt, t=track: self._play_drum(t))
 
     def on_instrument_change(self, spinner, text):
-        # Spinner values look like "0: Acoustic Grand Piano" - the
-        # program number is the part before the colon.
-        try:
-            self.current_instrument = int(text.split(':')[0])
-        except (ValueError, IndexError):
-            self.current_instrument = 0
+        # "N: Name" (General MIDI) -> N; bare extended names
+        # (e.g. "Star God") -> 128 + position.
+        self.current_instrument = self.instruments.program_for_display(text)
         self.status_label.text = f'Instrument: {text}'
         # Preview the new instrument so the change is audible.
         try:
@@ -466,7 +465,8 @@ class GhoztBandApp(App):
             track = mido.MidiTrack()
             mid.tracks.append(track)
             track.append(mido.Message('program_change',
-                                      program=self.current_instrument, time=0))
+                                      program=synth.midi_program(
+                                          self.current_instrument), time=0))
             track.append(mido.Message('note_on', note=midi_note,
                                       velocity=self.master_volume, time=0))
             track.append(mido.Message('note_off', note=midi_note,

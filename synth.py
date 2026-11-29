@@ -18,6 +18,20 @@ import numpy as np
 SR = 22050  # sample rate: half the CPU of 44.1k, plenty for synth tones
 PEAK = 0.85  # normalize renders to this peak so nothing clips
 
+# Extended instruments live past the 128 General MIDI programs.
+# Star God is the first one (program 128).
+STAR_GOD_PROGRAM = 128
+
+
+def midi_program(program):
+    """Program number to write into MIDI files (must be 0-127).
+
+    Extended instruments have no GM slot, so they map to the closest
+    General MIDI sound: Pad 1 (new age) for Star God and the rest.
+    """
+    program = int(program)
+    return program if program < 128 else 88
+
 # GM family index -> timbre. harmonics are (multiple, amplitude).
 # attack/decay/sustain shape the envelope; vib is vibrato rate in Hz
 # (0 = none); detune adds a second slightly sharp oscillator.
@@ -99,6 +113,12 @@ def _normalize(samples):
 
 def render_note(program, midi_note, duration=1.4):
     """Render one GM note to float32 samples in [-1, 1]."""
+    program = int(program)
+    if program == STAR_GOD_PROGRAM:
+        return _render_star_god(midi_note, duration)
+    if program >= 128:
+        # Other extended instruments fall back to the Pad family.
+        program = 88
     freq = midi_to_freq(midi_note)
     timbre = _TIMBRES[gm_family(program)]
     n = int(duration * SR)
@@ -120,6 +140,39 @@ def render_note(program, midi_note, duration=1.4):
             sig += 0.5 * amp * np.sin(mult * phase2)
 
     sig *= _envelope(n, timbre['attack'], timbre['decay'], timbre['sustain'])
+    return _normalize(sig)
+
+
+def _render_star_god(midi_note, duration=1.4):
+    """Star God: a celestial synth pad - shimmering, spacey, high
+    and bright. Bright harmonic stack with the highs emphasized, a
+    detuned chorus voice, and a slow-tremolo sparkle partial an octave
+    pair up, under a long slow-attack envelope."""
+    freq = midi_to_freq(midi_note)
+    n = int(duration * SR)
+    t = np.arange(n) / SR
+
+    # Slow celestial vibrato.
+    freqs = freq * (1.0 + 0.004 * np.sin(2.0 * np.pi * 4.0 * t))
+    phase = 2.0 * np.pi * np.cumsum(freqs) / SR
+
+    # Bright stack: sub-octave for body, highs emphasized.
+    harm = [(0.5, 0.25), (1, 0.6), (2, 0.9), (3, 1.0),
+            (4, 0.75), (5, 0.5), (6, 0.35), (8, 0.25)]
+    sig = np.zeros(n)
+    for mult, amp in harm:
+        sig += amp * np.sin(mult * phase)
+    # Detuned second voice (chorus shimmer).
+    phase2 = phase * 1.004
+    for mult, amp in harm:
+        sig += 0.4 * amp * np.sin(mult * phase2)
+    # High sparkle partial with a slow tremolo.
+    sparkle = 0.18 * np.sin(2.0 * np.pi * freq * 4.02 * t + 0.5)
+    sparkle *= 0.6 + 0.4 * np.sin(2.0 * np.pi * 0.7 * t)
+    sig += sparkle
+
+    # Long slow-attack celestial envelope, high sustain.
+    sig *= _envelope(n, attack=0.5, decay=2.0, sustain=0.8)
     return _normalize(sig)
 
 
