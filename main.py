@@ -245,7 +245,27 @@ class GhoztBandApp(App):
         sequencer_controls.add_widget(stop_seq_btn)
         sequencer_controls.add_widget(clear_btn)
         root.add_widget(sequencer_controls)
-        
+
+        # FINGER DRUM PADS - tap to play drum sounds live
+        pads_label = Label(text='🥁 DRUM PADS', size_hint_y=0.06, color=COLORS['neon_yellow'], bold=True)
+        root.add_widget(pads_label)
+
+        drum_pads = GridLayout(cols=4, size_hint_y=0.2, spacing=2)
+        pad_names = [
+            ('KICK', 'kick'), ('SNARE', 'snare'),
+            ('HIHAT', 'hihat_closed'), ('OPEN HAT', 'hihat_open'),
+            ('TOM HI', 'tom_high'), ('TOM MID', 'tom_mid'),
+            ('TOM LO', 'tom_low'), ('CLAP', 'clap'),
+            ('CRASH', 'crash'), ('RIDE', 'ride'),
+            ('COWBELL', 'cowbell'),
+        ]
+        for label, track in pad_names:
+            pad = NeonButton(text=label, neon_color=COLORS['neon_yellow'],
+                             size_hint=(1, 1))
+            pad.bind(on_press=lambda x, t=track, l=label: self.tap_drum_pad(t, l))
+            drum_pads.add_widget(pad)
+        root.add_widget(drum_pads)
+
         # MIXER
         mixer_label = Label(text='🎚️ MIXER', size_hint_y=0.06, color=COLORS['neon_magenta'], bold=True)
         root.add_widget(mixer_label)
@@ -355,6 +375,24 @@ class GhoztBandApp(App):
         try:
             wav_path, _samples = synth.get_drum_wav(self._synth_dir(), track)
             self._play_wav(wav_path, volume=self.master_volume / 127.0)
+        except Exception:
+            pass
+
+    def tap_drum_pad(self, track, label):
+        """Finger drum pad tap: play the drum sound right away."""
+        self._play_drum(track)
+        try:
+            self.vu_meter.set_level(self.master_volume, self.master_volume)
+        except Exception:
+            pass
+        self.status_label.text = f'🥁 {label}'
+        # Record the hit if recording is on.
+        try:
+            from drum_kits import DrumKits
+            note = DrumKits.DRUM_SOUNDS.get(track)
+            if note is not None:
+                self.midi_recorder.record_note(note,
+                                               velocity=self.master_volume)
         except Exception:
             pass
 
