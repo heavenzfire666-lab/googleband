@@ -231,3 +231,11 @@ sequencer.generate_common_pattern('rock')
 Make amazing music with **GoogleBand** - completely FREE! 🚀
 
 **Remember: Keep it free or face the demons.** 💀✨
+
+---
+
+## 👾 Credits
+
+- **Ghozt Blade** — Human Programmer
+- **Fuzzy (Muse)** — Co-Programmer
+- **Gemini (Maam)** — Co-Programmer
