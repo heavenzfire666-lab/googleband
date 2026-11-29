@@ -275,10 +275,10 @@ class GhoztBandApp(App):
         mixer = BoxLayout(orientation='vertical', size_hint_y=0.1, spacing=3)
         
         bpm_layout = BoxLayout(size_hint_y=0.5, spacing=3)
-        bpm_label = Label(text=f'BPM: {self.current_bpm}', size_hint_x=0.2, color=COLORS['text_primary'])
+        self.bpm_label = Label(text=f'BPM: {self.current_bpm}', size_hint_x=0.2, color=COLORS['text_primary'])
         self.bpm_slider = Slider(min=60, max=200, value=self.current_bpm, size_hint_x=0.8)
         self.bpm_slider.bind(value=self.on_bpm_change)
-        bpm_layout.add_widget(bpm_label)
+        bpm_layout.add_widget(self.bpm_label)
         bpm_layout.add_widget(self.bpm_slider)
         
         vol_layout = BoxLayout(size_hint_y=0.5, spacing=3)
@@ -436,6 +436,8 @@ class GhoztBandApp(App):
     def on_bpm_change(self, slider, value):
         self.current_bpm = int(value)
         self.sequencer.set_bpm(self.current_bpm)
+        if hasattr(self, 'bpm_label') and self.bpm_label is not None:
+            self.bpm_label.text = f'BPM: {self.current_bpm}'
 
     def on_volume_change(self, slider, value):
         self.master_volume = int(value)
@@ -497,6 +499,9 @@ class GhoztBandApp(App):
         self.status_label.text = f'Playing {note}'
     
     def toggle_recording(self, instance):
+        if self.is_recording:
+            self.stop_recording(instance)
+            return
         self.is_recording = True
         self.recorder.start_recording()
         self.midi_recorder.start_recording()
