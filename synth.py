@@ -294,6 +294,24 @@ def render_drum(track):
     return _normalize(sig)
 
 
+def render_thunder(duration=0.9):
+    """Render a thunder crack: a sharp noise crack up front over a
+    low rumbling tail with exponential decay. Seeded, so every
+    strike sounds the same."""
+    seed = zlib.crc32(b'thunder') & 0xFFFFFFFF
+    n = int(duration * SR)
+    t = np.arange(n) / SR
+    rng = np.random.default_rng(seed)
+    noise = rng.standard_normal(n)
+    # Sharp crack at the strike: highpassed noise, gone in ~30ms.
+    crack = _highpass(noise) * np.exp(-t / 0.03)
+    # Low rumble: heavily smoothed noise, decaying over ~350ms.
+    kernel = np.ones(64) / 64.0
+    rumble = np.convolve(noise, kernel, mode='same')
+    sig = 0.9 * crack + 1.0 * rumble * np.exp(-t / 0.35)
+    return _normalize(sig)
+
+
 def save_wav(path, samples, sr=SR):
     """Write float32 samples in [-1, 1] as a 16-bit mono WAV."""
     data = np.clip(samples, -1.0, 1.0)
@@ -349,4 +367,24 @@ def get_drum_wav(cache_dir, track):
     if len(_drum_cache) >= 32:
         _drum_cache.pop(next(iter(_drum_cache)))
     _drum_cache[track] = (path, samples)
+    return path, samples
+
+
+_thunder_cache = {}
+
+
+def get_thunder_wav(cache_dir):
+    """Return (wav_path, samples) for the thunder crack, rendered once."""
+    if 'thunder' in _thunder_cache:
+        return _thunder_cache['thunder']
+    os.makedirs(cache_dir, exist_ok=True)
+    path = os.path.join(cache_dir, 'thunder.wav')
+    if os.path.exists(path):
+        with wave.open(path, 'rb') as wf:
+            frames = wf.readframes(wf.getnframes())
+        samples = np.frombuffer(frames, dtype='<i2').astype(np.float32) / 32767.0
+    else:
+        samples = render_thunder()
+        save_wav(path, samples)
+    _thunder_cache['thunder'] = (path, samples)
     return path, samples

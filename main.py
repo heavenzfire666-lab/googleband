@@ -15,7 +15,7 @@ from kivy.uix.slider import Slider
 from kivy.uix.popup import Popup
 from kivy.uix.filechooser import FileChooserListView
 from kivy.uix.textinput import TextInput
-from kivy.graphics import Color, RoundedRectangle, Line, Ellipse
+from kivy.graphics import Color, RoundedRectangle, Line, Ellipse, InstructionGroup
 from kivy.core.window import Window
 from kivy.core.audio import SoundLoader
 from kivy.clock import Clock
@@ -145,6 +145,8 @@ class GhoztBandApp(App):
 
         self._synth_cache_dir = None
         self._active_sounds = []
+        self._root = None
+        self._lightning_group = None
         
         self.waveform = None
         self.vu_meter = None
@@ -346,7 +348,8 @@ class GhoztBandApp(App):
             color=COLORS['text_secondary']
         )
         root.add_widget(self.status_label)
-        
+
+        self._root = root
         return root
     
     def _update_rect(self, instance, value):
@@ -394,9 +397,68 @@ class GhoztBandApp(App):
         except Exception:
             pass
 
+    # --- Lightning: flash + thunder on taps -------------------------------
+    def _lightning_flash(self):
+        """Draw one jagged lightning bolt over the UI and fade it out
+        after ~200ms. Cheap: a single polyline in its own canvas group,
+        removed on a clock callback. Never touches the layout."""
+        try:
+            root = getattr(self, '_root', None) or getattr(self, 'root', None)
+            if root is None:
+                return
+            w, h = root.width, root.height
+            if not w or not h:
+                return
+            self._clear_lightning()
+            import random
+            x = random.uniform(w * 0.2, w * 0.8)
+            points = [x, h]
+            y = h
+            while y > 0:
+                y -= random.uniform(h * 0.08, h * 0.18)
+                x += random.uniform(-w * 0.08, w * 0.08)
+                points += [max(0.0, min(w, x)), max(0.0, y)]
+            group = InstructionGroup()
+            group.add(Color(0.75, 0.95, 1.0, 0.9))
+            group.add(Line(points=points, width=2.5))
+            root.canvas.add(group)
+            self._lightning_group = group
+            Clock.schedule_once(lambda dt: self._clear_lightning(), 0.2)
+        except Exception:
+            pass
+
+    def _clear_lightning(self):
+        """Remove the lightning bolt from the canvas, if one is showing."""
+        try:
+            group = self._lightning_group
+            self._lightning_group = None
+            if group is None:
+                return
+            root = getattr(self, '_root', None) or getattr(self, 'root', None)
+            if root is not None:
+                root.canvas.remove(group)
+        except Exception:
+            pass
+
+    def _play_thunder(self):
+        """Play the synthesized thunder crack quietly under a tap, so
+        it accents the note/drum hit without drowning it."""
+        try:
+            wav_path, _samples = synth.get_thunder_wav(self._synth_dir())
+            self._play_wav(wav_path,
+                           volume=0.35 * self.master_volume / 127.0)
+        except Exception:
+            pass
+
+    def _lightning_strike(self):
+        """Lightning flash + thunder crack, fired on key and drum taps."""
+        self._lightning_flash()
+        self._play_thunder()
+
     def tap_drum_pad(self, track, label):
         """Finger drum pad tap: play the drum sound right away."""
         self._play_drum(track)
+        self._lightning_strike()
         try:
             self.vu_meter.set_level(self.master_volume, self.master_volume)
         except Exception:
@@ -462,6 +524,7 @@ class GhoztBandApp(App):
             wav_path, samples = synth.get_note_wav(
                 self._synth_dir(), self.current_instrument, midi_note)
             self._play_wav(wav_path, volume=self.master_volume / 127.0)
+            self._lightning_strike()
             try:
                 self.waveform.set_audio_data(samples)
             except Exception:
