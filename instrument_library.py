@@ -38,6 +38,7 @@ class InstrumentLibrary:
     
     EXTENDED_INSTRUMENTS = {
         'star_god': 'Star God',
+        'norwegian_horn': 'Norwegian Horn',
         'violin_tremolo': 'Violin Tremolo', 'violin_pizzicato': 'Violin Pizzicato',
         'viola_tremolo': 'Viola Tremolo', 'cello_tremolo': 'Cello Tremolo',
         'flute_alto': 'Alto Flute', 'flute_bass': 'Bass Flute',

@@ -19,18 +19,26 @@ SR = 22050  # sample rate: half the CPU of 44.1k, plenty for synth tones
 PEAK = 0.85  # normalize renders to this peak so nothing clips
 
 # Extended instruments live past the 128 General MIDI programs.
-# Star God is the first one (program 128).
+# Star God is the first one (program 128), Norwegian Horn next (129).
 STAR_GOD_PROGRAM = 128
+NORWEGIAN_HORN_PROGRAM = 129
+
+# Closest General MIDI sound for each extended instrument, for the
+# MIDI files (which only allow programs 0-127).
+_MIDI_FALLBACK = {STAR_GOD_PROGRAM: 88, NORWEGIAN_HORN_PROGRAM: 60}
 
 
 def midi_program(program):
     """Program number to write into MIDI files (must be 0-127).
 
     Extended instruments have no GM slot, so they map to the closest
-    General MIDI sound: Pad 1 (new age) for Star God and the rest.
+    General MIDI sound: Pad 1 (new age) for Star God, French Horn
+    for Norwegian Horn, Pad 1 for the rest.
     """
     program = int(program)
-    return program if program < 128 else 88
+    if program < 128:
+        return program
+    return _MIDI_FALLBACK.get(program, 88)
 
 # GM family index -> timbre. harmonics are (multiple, amplitude).
 # attack/decay/sustain shape the envelope; vib is vibrato rate in Hz
@@ -116,6 +124,8 @@ def render_note(program, midi_note, duration=1.4):
     program = int(program)
     if program == STAR_GOD_PROGRAM:
         return _render_star_god(midi_note, duration)
+    if program == NORWEGIAN_HORN_PROGRAM:
+        return _render_norwegian_horn(midi_note, duration)
     if program >= 128:
         # Other extended instruments fall back to the Pad family.
         program = 88
@@ -173,6 +183,39 @@ def _render_star_god(midi_note, duration=1.4):
 
     # Long slow-attack celestial envelope, high sustain.
     sig *= _envelope(n, attack=0.5, decay=2.0, sustain=0.8)
+    return _normalize(sig)
+
+
+def _render_norwegian_horn(midi_note, duration=1.4):
+    """Norwegian Horn: a traditional lur / bukkehorn - long, warm and
+    hollow. A hollow bore favours the odd partials (a strong 3rd), the
+    tone swells slowly and sustains, with a breath of wooden noise and
+    a gentle vibrato like a player holding a long note."""
+    freq = midi_to_freq(midi_note)
+    n = int(duration * SR)
+    t = np.arange(n) / SR
+
+    # Gentle vibrato, like a held horn note.
+    freqs = freq * (1.0 + 0.004 * np.sin(2.0 * np.pi * 4.5 * t))
+    phase = 2.0 * np.pi * np.cumsum(freqs) / SR
+
+    # Hollow bore: fundamental strong, 3rd partial prominent,
+    # even partials kept low.
+    harm = [(1, 1.0), (2, 0.35), (3, 0.6), (4, 0.18),
+            (5, 0.3), (6, 0.08), (7, 0.12)]
+    sig = np.zeros(n)
+    for mult, amp in harm:
+        sig += amp * np.sin(mult * phase)
+    # Breath of the wooden bore: soft lowpassed noise (seeded per note
+    # so each pitch breathes a little differently).
+    rng = np.random.default_rng(129 * 1000 + int(midi_note))
+    noise = rng.standard_normal(n)
+    kernel = np.ones(32) / 32.0
+    breath = np.convolve(noise, kernel, mode='same')
+    sig += 0.06 * breath
+
+    # Long swell: slow attack, high sustain.
+    sig *= _envelope(n, attack=0.25, decay=1.5, sustain=0.75)
     return _normalize(sig)
 
 
