@@ -28,6 +28,9 @@ jobs:
           pip3 install --user buildozer
           echo "$HOME/.local/bin" >> $GITHUB_PATH
 
+      - name: Clean stale build folders
+        run: rm -rf .buildozer bin
+
       - name: Build with Buildozer
         run: buildozer android debug
 
