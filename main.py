@@ -18,6 +18,7 @@ from kivy.uix.textinput import TextInput
 from kivy.graphics import Color, RoundedRectangle, Line, Ellipse
 from kivy.core.window import Window
 from kivy.clock import Clock
+from kivy.utils import platform
 import os
 import mido
 import numpy as np
@@ -278,6 +279,20 @@ class GhoztBandApp(App):
         file_controls.add_widget(export_btn)
         root.add_widget(file_controls)
         
+        # SUPPORT / SEND REQUEST
+        support_row = BoxLayout(size_hint_y=0.07, spacing=3)
+        request_btn = NeonButton(text='✉️ SEND REQUEST', neon_color=COLORS['neon_cyan'], size_hint_x=0.4)
+        request_btn.bind(on_press=self.send_request)
+        support_row.add_widget(request_btn)
+        support_note = Label(
+            text='Support requests answered within 48 hours',
+            size_hint_x=0.6,
+            color=COLORS['text_secondary'],
+            font_size=11
+        )
+        support_row.add_widget(support_note)
+        root.add_widget(support_row)
+        
         # STATUS
         self.status_label = Label(
             text='🚀 Ghozt Band Ready! 600+ Instruments Loaded',
@@ -380,6 +395,24 @@ class GhoztBandApp(App):
             return
         
         self.status_label.text = f'📤 Exported: {self.current_song}'
+
+    def send_request(self, instance):
+        """Open an email to send a support/feature request"""
+        try:
+            if platform == 'android':
+                from jnius import autoclass
+                Intent = autoclass('android.content.Intent')
+                Uri = autoclass('android.net.Uri')
+                PythonActivity = autoclass('org.kivy.android.PythonActivity')
+                intent = Intent(Intent.ACTION_SENDTO)
+                intent.setData(Uri.parse('mailto:heavenzfire666@gmail.com'))
+                PythonActivity.mActivity.startActivity(intent)
+            else:
+                import webbrowser
+                webbrowser.open('mailto:heavenzfire666@gmail.com')
+            self.status_label.text = '✉️ Email opened — support replies within 48 hours'
+        except Exception:
+            self.status_label.text = '✉️ Email us: heavenzfire666@gmail.com (48h reply)'
 
 if __name__ == '__main__':
     GhoztBandApp().run()
