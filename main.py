@@ -293,7 +293,12 @@ class GoogleBandApp(App):
         self.rect.size = instance.size
     
     def on_instrument_change(self, spinner, text):
-        self.current_instrument = self.instruments.search(text.split(':')[0])
+        # Spinner values look like "0: Acoustic Grand Piano" - the
+        # program number is the part before the colon.
+        try:
+            self.current_instrument = int(text.split(':')[0])
+        except (ValueError, IndexError):
+            self.current_instrument = 0
         self.status_label.text = f'Instrument: {text}'
     
     def on_bpm_change(self, slider, value):

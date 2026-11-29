@@ -1,6 +1,50 @@
 """GoogleBand Effects Engine - Professional audio effects processing"""
 import numpy as np
-from scipy import signal
+
+
+def _butter_lowpass_sos(cutoff_norm):
+    """2nd-order Butterworth lowpass as a single SOS section.
+
+    cutoff_norm is the cutoff as a fraction of the Nyquist frequency
+    (0..1), matching scipy.signal.butter(2, Wn, 'low', output='sos').
+    Returns an array shaped (1, 6): [b0, b1, b2, 1, a1, a2].
+    RBJ biquad cookbook, Q = 1/sqrt(2) for Butterworth response.
+    """
+    wn = max(1e-6, min(0.999999, float(cutoff_norm)))
+    w0 = np.pi * wn
+    cos_w0 = np.cos(w0)
+    alpha = np.sin(w0) / (2.0 * np.sqrt(2.0))
+    b0 = (1.0 - cos_w0) / 2.0
+    b1 = 1.0 - cos_w0
+    b2 = (1.0 - cos_w0) / 2.0
+    a0 = 1.0 + alpha
+    a1 = -2.0 * cos_w0
+    a2 = 1.0 - alpha
+    return np.array([[b0 / a0, b1 / a0, b2 / a0, 1.0, a1 / a0, a2 / a0]],
+                    dtype=np.float64)
+
+
+def _sosfilt(sos, x):
+    """Apply second-order sections (direct form II transposed).
+
+    Pure-numpy equivalent of scipy.signal.sosfilt for the SOS arrays
+    produced by _butter_lowpass_sos.
+    """
+    x = np.asarray(x, dtype=np.float64)
+    y = x.copy()
+    for section in sos:
+        b0, b1, b2, _a0, a1, a2 = [float(v) for v in section]
+        out = np.empty_like(y)
+        z1 = 0.0
+        z2 = 0.0
+        for n in range(len(y)):
+            xn = y[n]
+            yn = b0 * xn + z1
+            z1 = b1 * xn - a1 * yn + z2
+            z2 = b2 * xn - a2 * yn
+            out[n] = yn
+        y = out
+    return y
 
 class EffectsProcessor:
     def __init__(self, sample_rate=44100):
@@ -40,8 +84,8 @@ class EffectsProcessor:
         driven = audio * drive
         clipped = np.tanh(driven)
         if tone < 1.0:
-            sos = signal.butter(2, tone * 0.5, 'low', output='sos')
-            clipped = signal.sosfilt(sos, clipped)
+            sos = _butter_lowpass_sos(tone * 0.5)
+            clipped = _sosfilt(sos, clipped)
         return clipped
     
     def chorus(self, audio, rate=1.5, depth=0.002, mix=0.5):
