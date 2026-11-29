@@ -335,7 +335,11 @@ android.allow_backup = True
 #p4a.fork = kivy
 
 # (str) python-for-android branch to use, defaults to master
-#p4a.branch = master
+# Use develop: master has a known bug where the build venv's pip ends up mixed
+# between two versions and crashes ("cannot import name 'capture_logging'").
+# Develop includes the fix (p4a PR #3366); switch back to master once a
+# release ships that contains it.
+p4a.branch = develop
 
 # (str) python-for-android specific commit to use, defaults to HEAD, must be within p4a.branch
 #p4a.commit = HEAD
