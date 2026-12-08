@@ -274,20 +274,26 @@ class GhoztBandApp(App):
         mixer_label = Label(text='🎚️ MIXER', size_hint_y=0.06, color=COLORS['neon_magenta'], bold=True)
         root.add_widget(mixer_label)
         
-        mixer = BoxLayout(orientation='vertical', size_hint_y=0.1, spacing=3)
-        
+        mixer = BoxLayout(orientation='vertical', size_hint_y=0.2, spacing=3)
+
         bpm_layout = BoxLayout(size_hint_y=0.5, spacing=3)
-        self.bpm_label = Label(text=f'BPM: {self.current_bpm}', size_hint_x=0.2, color=COLORS['text_primary'])
-        self.bpm_slider = Slider(min=60, max=200, value=self.current_bpm, size_hint_x=0.8)
+        bpm_down = NeonButton(text='−', neon_color=COLORS['neon_cyan'], size_hint_x=0.12)
+        bpm_down.bind(on_press=lambda x: self.bump_bpm(-5))
+        self.bpm_label = Label(text=f'BPM: {self.current_bpm}', size_hint_x=0.18, color=COLORS['text_primary'])
+        self.bpm_slider = Slider(min=60, max=200, value=self.current_bpm, size_hint_x=0.58)
         self.bpm_slider.bind(value=self.on_bpm_change)
+        bpm_up = NeonButton(text='+', neon_color=COLORS['neon_cyan'], size_hint_x=0.12)
+        bpm_up.bind(on_press=lambda x: self.bump_bpm(5))
+        bpm_layout.add_widget(bpm_down)
         bpm_layout.add_widget(self.bpm_label)
         bpm_layout.add_widget(self.bpm_slider)
+        bpm_layout.add_widget(bpm_up)
         
         vol_layout = BoxLayout(size_hint_y=0.5, spacing=3)
-        vol_label = Label(text=f'VOL: {self.master_volume}%', size_hint_x=0.2, color=COLORS['text_primary'])
+        self.vol_label = Label(text=f'VOL: {self.master_volume}%', size_hint_x=0.2, color=COLORS['text_primary'])
         self.volume_slider = Slider(min=0, max=127, value=self.master_volume, size_hint_x=0.8)
         self.volume_slider.bind(value=self.on_volume_change)
-        vol_layout.add_widget(vol_label)
+        vol_layout.add_widget(self.vol_label)
         vol_layout.add_widget(self.volume_slider)
         
         mixer.add_widget(bpm_layout)
@@ -393,9 +399,13 @@ class GhoztBandApp(App):
         """Play one drum hit (called on the main thread)."""
         try:
             wav_path, _samples = synth.get_drum_wav(self._synth_dir(), track)
-            self._play_wav(wav_path, volume=self.master_volume / 127.0)
-        except Exception:
-            pass
+            if self._play_wav(wav_path, volume=self.master_volume / 127.0) is None:
+                raise RuntimeError('sound failed to load')
+        except Exception as e:
+            try:
+                self.status_label.text = f'Drum audio error: {str(e)[:80]}'
+            except Exception:
+                pass
 
     # --- Lightning: flash + thunder on taps -------------------------------
     def _lightning_flash(self):
@@ -501,8 +511,19 @@ class GhoztBandApp(App):
         if hasattr(self, 'bpm_label') and self.bpm_label is not None:
             self.bpm_label.text = f'BPM: {self.current_bpm}'
 
+    def bump_bpm(self, delta):
+        """Step the BPM slider by delta; the bound on_bpm_change
+        handler applies it to the sequencer and the label."""
+        try:
+            new_value = max(60, min(200, self.bpm_slider.value + delta))
+            self.bpm_slider.value = new_value
+        except Exception:
+            pass
+
     def on_volume_change(self, slider, value):
         self.master_volume = int(value)
+        if hasattr(self, 'vol_label') and self.vol_label is not None:
+            self.vol_label.text = f'VOL: {self.master_volume}%'
         volume = max(0.0, min(1.0, self.master_volume / 127.0))
         for sound in self._active_sounds:
             try:
