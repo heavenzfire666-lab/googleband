@@ -9,6 +9,8 @@ from kivy.uix.gridlayout import GridLayout
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.button import Button
 from kivy.uix.spinner import Spinner
+from kivy.uix.dropdown import DropDown
+from kivy.metrics import dp
 from kivy.uix.togglebutton import ToggleButton
 from kivy.uix.label import Label
 from kivy.uix.slider import Slider
@@ -28,6 +30,16 @@ from datetime import datetime
 from audio_recorder import AudioRecorder, MIDIRecorder
 from sequencer import DrumSequencer, MusicSequencer
 from cyberpunk_theme import CYBERPUNK_THEME_RGB as COLORS
+
+
+class ScrollableDropDown(DropDown):
+    """Instrument list has 166 entries; an uncapped dropdown grows
+    taller than the screen and looks dead when tapped. Cap its
+    height so it scrolls instead."""
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault('max_height', dp(400))
+        super().__init__(**kwargs)
 from instrument_library import InstrumentLibrary
 from effects import EffectsProcessor
 from song_manager import SongManager
@@ -185,19 +197,27 @@ class GhoztBandApp(App):
         
         # INSTRUMENT SELECTOR
         inst_layout = BoxLayout(orientation='horizontal', size_hint_y=0.08, spacing=3)
-        inst_label = Label(text='🎛️ INST', size_hint_x=0.2, color=COLORS['neon_magenta'], bold=True)
-        
+        inst_label = Label(text='🎛️ INST', size_hint_x=0.14, color=COLORS['neon_magenta'], bold=True)
+
         all_instruments = self.instruments.get_all_instruments()
         inst_names = list(all_instruments.values())  # all GM + extended
+        self._inst_names = inst_names
+        prev_btn = NeonButton(text='◀', neon_color=COLORS['neon_magenta'], size_hint_x=0.08)
+        prev_btn.bind(on_press=lambda x: self.step_instrument(-1))
         self.instrument_spinner = Spinner(
             text=inst_names[0],
             values=inst_names,
-            size_hint_x=0.8
+            size_hint_x=0.7,
+            dropdown_cls=ScrollableDropDown
         )
         self.instrument_spinner.bind(text=self.on_instrument_change)
-        
+        next_btn = NeonButton(text='▶', neon_color=COLORS['neon_magenta'], size_hint_x=0.08)
+        next_btn.bind(on_press=lambda x: self.step_instrument(1))
+
         inst_layout.add_widget(inst_label)
+        inst_layout.add_widget(prev_btn)
         inst_layout.add_widget(self.instrument_spinner)
+        inst_layout.add_widget(next_btn)
         root.add_widget(inst_layout)
         
         # KEYBOARD
@@ -491,6 +511,16 @@ class GhoztBandApp(App):
             return
         for track in active:
             Clock.schedule_once(lambda dt, t=track: self._play_drum(t))
+
+    def step_instrument(self, delta):
+        """Step to the previous/next instrument without opening
+        the dropdown; wraps around the list."""
+        try:
+            names = self._inst_names
+            idx = names.index(self.instrument_spinner.text)
+        except (AttributeError, ValueError):
+            return
+        self.instrument_spinner.text = names[(idx + delta) % len(names)]
 
     def on_instrument_change(self, spinner, text):
         # "N: Name" (General MIDI) -> N; bare extended names
